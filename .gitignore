@@ -1,0 +1,44 @@
+# ================================
+# Python (backend)
+# ================================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.egg-info/
+venv/
+venv2/
+.env
+*.env
+
+# ================================
+# Node.js / Next.js (frontend)
+# ================================
+node_modules/
+.next/
+dist/
+out/
+.env.local
+.env.*.local
+.npm/
+
+# ================================
+# OS / Editor / Logs
+# ================================
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# ================================
+# Build Artifacts / Lock Files
+# ================================
+*.lock
+package-lock.json
+
+# ================================
+# Optional: Ignore test outputs
+# ================================
+coverage/
+*.pytest_cache/
