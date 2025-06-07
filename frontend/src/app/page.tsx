@@ -69,13 +69,13 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9fb] flex flex-col items-center justify-center">
+    <div className="min-h-screen bg-[#111827] flex flex-col items-center justify-center">
       {/* Header */}
       <header className="w-full flex flex-col items-center mt-12 mb-8 px-4">
-        <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-center mb-4 leading-tight max-w-2xl">
+        <h1 className="text-4xl md:text-5xl font-extrabold text-white text-center mb-4 leading-tight max-w-2xl">
           AI transcription
         </h1>
-        <p className="text-lg md:text-xl text-gray-600 text-center max-w-xl">
+        <p className="text-lg md:text-xl text-gray-300 text-center max-w-xl">
           Get your audio and video files transcribed by an AI transcription service.
         </p>
       </header>
@@ -84,13 +84,13 @@ export default function Home() {
       <main className="w-full flex flex-col items-center">
         <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 justify-center items-stretch">
           {/* Local File Upload Card */}
-          <div className="flex-1 bg-white rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-100 min-w-[300px] max-w-md mx-auto">
-            <div className="bg-green-100 rounded-full p-4 mb-4 shadow-sm">
-              <UploadCloud className="text-green-600 w-8 h-8" />
+          <div className="flex-1 bg-gray-800 rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-700 min-w-[300px] max-w-md mx-auto">
+            <div className="bg-green-900/50 rounded-full p-4 mb-4 shadow-sm">
+              <UploadCloud className="text-green-400 w-8 h-8" />
             </div>
-            <h2 className="text-xl font-semibold mb-2 text-gray-900 text-center">Transcribe a local file</h2>
-            <p className="text-gray-500 mb-4 text-center">Upload a video or audio file from your local device to transcribe</p>
-            <label className="w-full cursor-pointer border-2 border-dashed border-gray-200 rounded-lg p-3 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 transition mb-4">
+            <h2 className="text-xl font-semibold mb-2 text-white text-center">Transcribe a local file</h2>
+            <p className="text-gray-400 mb-4 text-center">Upload a video or audio file from your local device to transcribe</p>
+            <label className="w-full cursor-pointer border-2 border-dashed border-gray-600 rounded-lg p-3 flex flex-col items-center justify-center text-gray-400 hover:border-blue-500 transition mb-4">
               <input
                 type="file"
                 accept="audio/*,video/*"
@@ -101,7 +101,7 @@ export default function Home() {
                 <UploadCloud className="w-5 h-5" />
                 Click to upload or drag and drop
               </span>
-              {file && <span className="mt-1 text-blue-600 font-medium text-sm">{file.name}</span>}
+              {file && <span className="mt-1 text-blue-400 font-medium text-sm">{file.name}</span>}
             </label>
             <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition text-base shadow-md">
               Try FREE transcription
@@ -109,26 +109,26 @@ export default function Home() {
           </div>
 
           {/* Online URL Card */}
-          <form
-            className="flex-1 bg-white rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-100 min-w-[300px] max-w-md mx-auto"
+          <form 
+            className="flex-1 bg-gray-800 rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-700 min-w-[300px] max-w-md mx-auto"
             onSubmit={handleSubmit}
           >
-            <div className="bg-blue-100 rounded-full p-4 mb-4 shadow-sm">
-              <Link2 className="text-blue-600 w-8 h-8" />
+            <div className="bg-blue-900/50 rounded-full p-4 mb-4 shadow-sm">
+              <Link2 className="text-blue-400 w-8 h-8" />
             </div>
-            <h2 className="text-xl font-semibold mb-2 text-gray-900 text-center">Transcribe an online file</h2>
-            <p className="text-gray-500 mb-5 text-center">Paste a URL of an online media file from the following site to transcribe</p>
+            <h2 className="text-xl font-semibold mb-2 text-white text-center">Transcribe an online file</h2>
+            <p className="text-gray-400 mb-4 text-center">Paste a URL of an online media file from the following site to transcribe</p>
             <input
               type="url"
-              placeholder="youtube.com | facebook.com | tiktok.com..."
-              className="w-full border border-gray-200 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:border-blue-500 transition text-base bg-gray-50"
+              placeholder="youtube.com"
+              className="w-full border border-gray-600 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:border-blue-500 transition text-base bg-gray-700 text-white placeholder-gray-400"
               value={url}
               onChange={e => setUrl(e.target.value)}
               required
             />
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition mb-2 text-base shadow-md"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition text-base shadow-md"
             >
               Try FREE transcription
             </button>
@@ -137,9 +137,9 @@ export default function Home() {
 
         {/* Transcription Result */}
         {(transcription.status === 'processing' || transcription.status === 'completed' || transcription.status === 'error') && (
-          <div className="w-full max-w-4xl mt-8 bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+          <div className="w-full max-w-4xl mt-8 bg-gray-800 rounded-2xl shadow-lg p-8 border border-gray-700">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-semibold text-gray-900">Transcription Result</h2>
+              <h2 className="text-xl font-semibold text-white">Transcription Result</h2>
               <div className="flex gap-2">
                 {transcription.status === 'completed' && transcription.text && (
                   <button
@@ -154,7 +154,7 @@ export default function Home() {
                 )}
                 <button
                   onClick={handleClearTranscription}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-200 font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -166,20 +166,20 @@ export default function Home() {
             
             {transcription.status === 'processing' && (
               <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                <span className="ml-3 text-gray-600">Transcribing your audio...</span>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                <span className="ml-3 text-gray-300">Transcribing your audio...</span>
               </div>
             )}
 
             {transcription.status === 'error' && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600">
+              <div className="bg-red-900/50 border border-red-800 rounded-lg p-4 text-red-300">
                 {transcription.error || 'An error occurred during transcription'}
               </div>
             )}
 
             {transcription.status === 'completed' && transcription.text && (
-              <div className="bg-gray-50 rounded-lg p-6">
-                <pre className="whitespace-pre-wrap text-gray-800 font-mono text-sm">
+              <div className="bg-gray-700 rounded-lg p-6">
+                <pre className="whitespace-pre-wrap text-gray-200 font-mono text-sm">
                   {transcription.text}
                 </pre>
               </div>
@@ -189,29 +189,21 @@ export default function Home() {
       </main>
 
       {/* Feature Bar */}
-      <footer className="w-full max-w-5xl mx-auto mt-14 mb-10 flex flex-wrap justify-center gap-8 px-4">
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <Target className="w-5 h-5 text-pink-500" />
+      <footer className="w-full max-w-4xl mt-12 mb-8 px-4 flex flex-wrap justify-center gap-6">
+        <div className="flex items-center gap-2 text-gray-300 text-base">
+          <Target className="w-5 h-5 text-pink-400" />
           <span>Highest accuracy</span>
         </div>
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <Infinity className="w-5 h-5 text-blue-500" />
+        <div className="flex items-center gap-2 text-gray-300 text-base">
+          <Infinity className="w-5 h-5 text-blue-400" />
           <span>Unlimited use</span>
         </div>
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <Globe className="w-5 h-5 text-green-500" />
+        <div className="flex items-center gap-2 text-gray-300 text-base">
+          <Globe className="w-5 h-5 text-green-400" />
           <span>99+ languages supported</span>
         </div>
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <User className="w-5 h-5 text-blue-700" />
-          <span>Speaker identification</span>
-        </div>
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <Clock className="w-5 h-5 text-purple-500" />
-          <span>6-hour files</span>
-        </div>
-        <div className="flex items-center gap-2 text-gray-700 text-base">
-          <Lock className="w-5 h-5 text-yellow-500" />
+        <div className="flex items-center gap-2 text-gray-300 text-base">
+          <Lock className="w-5 h-5 text-yellow-400" />
           <span>Private and secure</span>
         </div>
       </footer>
