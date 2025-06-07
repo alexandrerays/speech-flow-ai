@@ -23,7 +23,7 @@ export default function Home() {
     e.preventDefault();
     setIsLoading(true);
     setTranscription({ id: '', status: 'processing' });
-  
+
     try {
       const response = await fetch('http://localhost:8000/api/transcribe', {
         method: 'POST',
@@ -32,7 +32,7 @@ export default function Home() {
         },
         body: JSON.stringify({ youtube_url: url }),
       });
-  
+
       const data = await response.json();
       setTranscription({
         id: '',
@@ -65,6 +65,12 @@ export default function Home() {
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+    }
+  };
+
+  const handleCopyToClipboard = async () => {
+    if (transcription.text) {
+      await navigator.clipboard.writeText(transcription.text);
     }
   };
 
@@ -142,15 +148,26 @@ export default function Home() {
               <h2 className="text-xl font-semibold text-white">Transcription Result</h2>
               <div className="flex gap-2">
                 {transcription.status === 'completed' && transcription.text && (
-                  <button
-                    onClick={handleSaveTranscription}
-                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                    Save as Text
-                  </button>
+                  <>
+                    <button
+                      onClick={handleSaveTranscription}
+                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                      Save as Text
+                    </button>
+                    <button
+                      onClick={handleCopyToClipboard}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16h8M8 12h8m-8-4h8M4 6h16M4 6v12a2 2 0 002 2h12a2 2 0 002-2V6" />
+                      </svg>
+                      Copy to Clipboard
+                    </button>
+                  </>
                 )}
                 <button
                   onClick={handleClearTranscription}
@@ -163,7 +180,7 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            
+
             {transcription.status === 'processing' && (
               <div className="flex items-center justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
@@ -209,4 +226,4 @@ export default function Home() {
       </footer>
     </div>
   );
-} 
+}
