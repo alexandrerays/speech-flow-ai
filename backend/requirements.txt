@@ -1,0 +1,21 @@
+# Core dependencies for running the FastAPI server
+fastapi>=0.109.2
+uvicorn>=0.27.1
+python-multipart>=0.0.9
+python-dotenv>=1.0.1
+pydantic>=2.6.1  # Using latest version of pydantic
+
+# Other dependencies will be added later as needed
+# yt-dlp==2024.3.10
+# ffmpeg-python==0.2.0
+# sqlalchemy==2.0.27
+# psycopg2-binary==2.9.9
+# redis==5.0.1
+# pydantic-settings==2.1.0
+# python-jose[cryptography]==3.3.0
+# passlib[bcrypt]==1.7.4
+# alembic==1.13.1
+# pytest==8.0.1
+# httpx==0.26.0
+# python-magic==0.4.27
+# aiofiles==23.2.1 
