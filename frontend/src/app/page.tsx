@@ -71,8 +71,8 @@ export default function Home() {
               <UploadCloud className="text-green-600 w-8 h-8" />
             </div>
             <h2 className="text-xl font-semibold mb-2 text-gray-900 text-center">Transcribe a local file</h2>
-            <p className="text-gray-500 mb-5 text-center">Upload a video or audio file from your local device to transcribe</p>
-            <label className="w-full cursor-pointer border-2 border-dashed border-gray-200 rounded-lg p-6 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 transition mb-4 min-h-[90px]">
+            <p className="text-gray-500 mb-4 text-center">Upload a video or audio file from your local device to transcribe</p>
+            <label className="w-full cursor-pointer border-2 border-dashed border-gray-200 rounded-lg p-3 flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 transition mb-4">
               <input
                 type="file"
                 accept="audio/*,video/*"
@@ -83,9 +83,9 @@ export default function Home() {
                 <UploadCloud className="w-5 h-5" />
                 Click to upload or drag and drop
               </span>
-              {file && <span className="mt-2 text-blue-600 font-medium">{file.name}</span>}
+              {file && <span className="mt-1 text-blue-600 font-medium text-sm">{file.name}</span>}
             </label>
-            <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition mb-2 text-base shadow-md">
+            <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition text-base shadow-md">
               Try FREE transcription
             </button>
           </div>
