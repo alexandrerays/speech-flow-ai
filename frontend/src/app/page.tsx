@@ -23,7 +23,7 @@ export default function Home() {
     e.preventDefault();
     setIsLoading(true);
     setTranscription({ id: '', status: 'processing' });
-
+  
     try {
       const response = await fetch('http://localhost:8000/api/transcribe', {
         method: 'POST',
@@ -32,38 +32,14 @@ export default function Home() {
         },
         body: JSON.stringify({ youtube_url: url }),
       });
-
+  
       const data = await response.json();
       setTranscription({
-        id: data.transcription_id,
-        status: 'processing',
+        id: '',
+        status: 'completed',
+        text: data.text,
       });
-
-      // Poll for transcription status
-      const pollInterval = setInterval(async () => {
-        const statusResponse = await fetch(
-          `http://localhost:8000/api/transcription/${data.transcription_id}`
-        );
-        const statusData = await statusResponse.json();
-
-        if (statusData.status === 'completed') {
-          setTranscription({
-            id: statusData.transcription_id,
-            status: 'completed',
-            text: statusData.text,
-          });
-          clearInterval(pollInterval);
-          setIsLoading(false);
-        } else if (statusData.status === 'error') {
-          setTranscription({
-            id: statusData.transcription_id,
-            status: 'error',
-            error: statusData.error,
-          });
-          clearInterval(pollInterval);
-          setIsLoading(false);
-        }
-      }, 2000);
+      setIsLoading(false);
     } catch (error) {
       setTranscription({
         id: '',
@@ -115,7 +91,10 @@ export default function Home() {
           </div>
 
           {/* Online URL Card */}
-          <div className="flex-1 bg-white rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-100 min-w-[300px] max-w-md mx-auto">
+          <form
+            className="flex-1 bg-white rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-100 min-w-[300px] max-w-md mx-auto"
+            onSubmit={handleSubmit}
+          >
             <div className="bg-blue-100 rounded-full p-4 mb-4 shadow-sm">
               <Link2 className="text-blue-600 w-8 h-8" />
             </div>
@@ -127,12 +106,44 @@ export default function Home() {
               className="w-full border border-gray-200 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:border-blue-500 transition text-base bg-gray-50"
               value={url}
               onChange={e => setUrl(e.target.value)}
+              required
             />
-            <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition mb-2 text-base shadow-md">
+            <button
+              type="submit"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition mb-2 text-base shadow-md"
+            >
               Try FREE transcription
             </button>
-          </div>
+          </form>
         </div>
+
+        {/* Transcription Result */}
+        {(transcription.status === 'processing' || transcription.status === 'completed' || transcription.status === 'error') && (
+          <div className="w-full max-w-4xl mt-8 bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+            <h2 className="text-xl font-semibold mb-4 text-gray-900">Transcription Result</h2>
+            
+            {transcription.status === 'processing' && (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <span className="ml-3 text-gray-600">Transcribing your audio...</span>
+              </div>
+            )}
+
+            {transcription.status === 'error' && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600">
+                {transcription.error || 'An error occurred during transcription'}
+              </div>
+            )}
+
+            {transcription.status === 'completed' && transcription.text && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <pre className="whitespace-pre-wrap text-gray-800 font-mono text-sm">
+                  {transcription.text}
+                </pre>
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Feature Bar */}
