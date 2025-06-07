@@ -50,6 +50,24 @@ export default function Home() {
     }
   };
 
+  const handleClearTranscription = () => {
+    setTranscription({ id: '', status: 'idle' });
+  };
+
+  const handleSaveTranscription = () => {
+    if (transcription.text) {
+      const blob = new Blob([transcription.text], { type: 'text/plain' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transcription.txt';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f7f9fb] flex flex-col items-center justify-center">
       {/* Header */}
@@ -120,7 +138,31 @@ export default function Home() {
         {/* Transcription Result */}
         {(transcription.status === 'processing' || transcription.status === 'completed' || transcription.status === 'error') && (
           <div className="w-full max-w-4xl mt-8 bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
-            <h2 className="text-xl font-semibold mb-4 text-gray-900">Transcription Result</h2>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold text-gray-900">Transcription Result</h2>
+              <div className="flex gap-2">
+                {transcription.status === 'completed' && transcription.text && (
+                  <button
+                    onClick={handleSaveTranscription}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                    Save as Text
+                  </button>
+                )}
+                <button
+                  onClick={handleClearTranscription}
+                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm shadow-sm flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                  Clear
+                </button>
+              </div>
+            </div>
             
             {transcription.status === 'processing' && (
               <div className="flex items-center justify-center py-8">
