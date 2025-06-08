@@ -113,8 +113,11 @@ async def transcribe_video(request: TranscriptionRequest):
             'preferredquality': '192',
         }],
         'ffmpeg_location': os.path.dirname(os.path.abspath(__file__)),
-        'nocheckcertificate': True,  # Add this to bypass SSL certificate issues
+        'no_check_certificate': True,  # Add this to bypass SSL certificate issues
         'ignoreerrors': False,  # Make sure we get errors
+        'http_headers': {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        },
     }
 
     try:
