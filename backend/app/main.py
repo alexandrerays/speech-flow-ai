@@ -10,6 +10,13 @@ import uuid
 import tempfile
 import shutil
 import subprocess
+import openai
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
+import time
+import certifi
+import ssl
+load_dotenv()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -61,6 +68,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+client = AsyncOpenAI()
+
 class TranscriptionRequest(BaseModel):
     youtube_url: HttpUrl
     language: Optional[str] = "auto"
@@ -70,6 +79,9 @@ class TranscriptionResponse(BaseModel):
     status: str
     text: Optional[str] = None
     error: Optional[str] = None
+
+class SummaryRequest(BaseModel):
+    text: str
 
 @app.get("/")
 async def root():
@@ -223,6 +235,38 @@ async def get_transcription(transcription_id: str):
     except Exception as e:
         logger.error(f"Error retrieving transcription: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/summarize")
+async def generate_summary(request: SummaryRequest):
+    try:
+        if not openai.api_key and not os.getenv("OPENAI_API_KEY"):
+            raise HTTPException(status_code=500, detail="OpenAI API key not configured")
+
+        response = await client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {"role": "system", "content": "You are a helpful assistant that creates concise summaries. Create a summary with exactly 3 bullet points, each focusing on a key point from the text. Keep each bullet point clear and informative."},
+                {"role": "user", "content": f"Please summarize this text in exactly 3 bullet points:\n\n{request.text}"}
+            ],
+            temperature=0.7,
+            max_tokens=150
+        )
+
+        summary_text = response.choices[0].message.content.strip()
+
+        # Split into bullet points and clean up
+        bullet_points = [point.strip().lstrip('•-* ') for point in summary_text.split('\n') if point.strip()]
+        bullet_points = bullet_points[:3]
+        while len(bullet_points) < 3:
+            bullet_points.append("")
+
+        return {"summary": bullet_points}
+
+    except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        logging.error(f"Error generating summary: {str(e)}\n{tb}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate summary: {str(e)}\n{tb}")
 
 if __name__ == "__main__":
     import uvicorn

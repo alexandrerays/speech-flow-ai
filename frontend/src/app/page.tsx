@@ -18,12 +18,46 @@ export default function Home() {
     status: 'idle'
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [summary, setSummary] = useState<string[]>([]);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+
+  const generateSummary = async (text: string) => {
+    setIsGeneratingSummary(true);
+    try {
+      const response = await fetch('http://localhost:8000/api/summarize', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate summary');
+      }
+
+      const data = await response.json();
+      setSummary(data.summary);
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      // Fallback to simple summary if API call fails
+      const sentences = text
+        .split(/[.!?]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 20)
+        .slice(0, 3);
+      setSummary(sentences);
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setTranscription({ id: '', status: 'processing' });
-
+    setSummary([]);
+  
     try {
       const response = await fetch('http://localhost:8000/api/transcribe', {
         method: 'POST',
@@ -32,13 +66,16 @@ export default function Home() {
         },
         body: JSON.stringify({ youtube_url: url }),
       });
-
+  
       const data = await response.json();
       setTranscription({
         id: '',
         status: 'completed',
         text: data.text,
       });
+      if (data.text) {
+        await generateSummary(data.text);
+      }
       setIsLoading(false);
     } catch (error) {
       setTranscription({
@@ -52,6 +89,7 @@ export default function Home() {
 
   const handleClearTranscription = () => {
     setTranscription({ id: '', status: 'idle' });
+    setSummary([]);
   };
 
   const handleSaveTranscription = () => {
@@ -195,11 +233,36 @@ export default function Home() {
             )}
 
             {transcription.status === 'completed' && transcription.text && (
-              <div className="bg-gray-700 rounded-lg p-6">
-                <pre className="whitespace-pre-wrap text-gray-200 font-mono text-sm">
-                  {transcription.text}
-                </pre>
-              </div>
+              <>
+                <div className="bg-gray-700 rounded-lg p-6 mb-4">
+                  <pre className="whitespace-pre-wrap text-gray-200 font-mono text-sm">
+                    {transcription.text}
+                  </pre>
+                </div>
+                <div className="bg-gray-700/50 rounded-lg p-6 border border-gray-600">
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-lg font-semibold text-white">Summary</h3>
+                    {isGeneratingSummary && (
+                      <div className="flex items-center gap-2 text-blue-400 text-sm">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-400"></div>
+                        <span>Generating summary...</span>
+                      </div>
+                    )}
+                  </div>
+                  {summary.length > 0 ? (
+                    <ul className="space-y-2">
+                      {summary.map((point, index) => (
+                        <li key={index} className="flex items-start gap-2 text-gray-200">
+                          <span className="text-blue-400 mt-1">•</span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-gray-400 italic">No summary available</p>
+                  )}
+                </div>
+              </>
             )}
           </div>
         )}
