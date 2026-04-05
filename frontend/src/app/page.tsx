@@ -13,6 +13,7 @@ interface TranscriptionStatus {
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState('');
+  const [language, setLanguage] = useState('auto');
   const [transcription, setTranscription] = useState<TranscriptionStatus>({
     id: '',
     status: 'idle'
@@ -21,7 +22,7 @@ export default function Home() {
   const [summary, setSummary] = useState<string[]>([]);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
-  const generateSummary = async (text: string) => {
+  const generateSummary = async (text: string, lang?: string) => {
     setIsGeneratingSummary(true);
     try {
       const response = await fetch('http://localhost:8000/api/summarize', {
@@ -29,7 +30,7 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, language: lang }),
       });
 
       if (!response.ok) {
@@ -52,21 +53,26 @@ export default function Home() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleFileUpload = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!file) return;
+
     setIsLoading(true);
     setTranscription({ id: '', status: 'processing' });
     setSummary([]);
-  
+
     try {
-      const response = await fetch('http://localhost:8000/api/transcribe', {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (language && language !== 'auto') {
+        formData.append('language', language);
+      }
+
+      const response = await fetch('http://localhost:8000/api/transcribe-file', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ youtube_url: url }),
+        body: formData,
       });
-  
+
       const data = await response.json();
       setTranscription({
         id: '',
@@ -74,7 +80,45 @@ export default function Home() {
         text: data.text,
       });
       if (data.text) {
-        await generateSummary(data.text);
+        await generateSummary(data.text, language === 'auto' ? undefined : language);
+      }
+      setIsLoading(false);
+    } catch (error) {
+      setTranscription({
+        id: '',
+        status: 'error',
+        error: 'Failed to transcribe file',
+      });
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setTranscription({ id: '', status: 'processing' });
+    setSummary([]);
+
+    try {
+      const response = await fetch('http://localhost:8000/api/transcribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          youtube_url: url,
+          language: language === 'auto' ? null : language
+        }),
+      });
+
+      const data = await response.json();
+      setTranscription({
+        id: '',
+        status: 'completed',
+        text: data.text,
+      });
+      if (data.text) {
+        await generateSummary(data.text, language === 'auto' ? undefined : language);
       }
       setIsLoading(false);
     } catch (error) {
@@ -117,7 +161,7 @@ export default function Home() {
       {/* Header */}
       <header className="w-full flex flex-col items-center mt-12 mb-8 px-4">
         <h1 className="text-4xl md:text-5xl font-extrabold text-white text-center mb-4 leading-tight max-w-2xl">
-          AI transcription
+          SpeechFlowAI - Your Ultimate AI Transcription Service
         </h1>
         <p className="text-lg md:text-xl text-gray-300 text-center max-w-xl">
           Get your audio and video files transcribed by an AI transcription service.
@@ -128,12 +172,34 @@ export default function Home() {
       <main className="w-full flex flex-col items-center">
         <div className="w-full max-w-4xl flex flex-col md:flex-row gap-8 justify-center items-stretch">
           {/* Local File Upload Card */}
-          <div className="flex-1 bg-gray-800 rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-700 min-w-[300px] max-w-md mx-auto">
+          <form
+            className="flex-1 bg-gray-800 rounded-2xl shadow-lg p-8 flex flex-col items-center border border-gray-700 min-w-[300px] max-w-md mx-auto"
+            onSubmit={handleFileUpload}
+          >
             <div className="bg-green-900/50 rounded-full p-4 mb-4 shadow-sm">
               <UploadCloud className="text-green-400 w-8 h-8" />
             </div>
             <h2 className="text-xl font-semibold mb-2 text-white text-center">Transcribe a local file</h2>
             <p className="text-gray-400 mb-4 text-center">Upload a video or audio file from your local device to transcribe</p>
+
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full border border-gray-600 rounded-lg px-4 py-2 mb-3 focus:outline-none focus:border-blue-500 transition text-sm bg-gray-700 text-white"
+            >
+              <option value="auto">Auto-detect language</option>
+              <option value="pt">Portuguese (Português)</option>
+              <option value="en">English</option>
+              <option value="es">Spanish (Español)</option>
+              <option value="fr">French (Français)</option>
+              <option value="de">German (Deutsch)</option>
+              <option value="it">Italian (Italiano)</option>
+              <option value="ja">Japanese (日本語)</option>
+              <option value="ko">Korean (한국어)</option>
+              <option value="zh">Chinese (中文)</option>
+              <option value="ru">Russian (Русский)</option>
+            </select>
+
             <label className="w-full cursor-pointer border-2 border-dashed border-gray-600 rounded-lg p-3 flex flex-col items-center justify-center text-gray-400 hover:border-blue-500 transition mb-4">
               <input
                 type="file"
@@ -147,10 +213,14 @@ export default function Home() {
               </span>
               {file && <span className="mt-1 text-blue-400 font-medium text-sm">{file.name}</span>}
             </label>
-            <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition text-base shadow-md">
+            <button
+              type="submit"
+              disabled={!file || isLoading}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition text-base shadow-md"
+            >
               Try FREE transcription
             </button>
-          </div>
+          </form>
 
           {/* Online URL Card */}
           <form 
@@ -162,6 +232,25 @@ export default function Home() {
             </div>
             <h2 className="text-xl font-semibold mb-2 text-white text-center">Transcribe an online file</h2>
             <p className="text-gray-400 mb-4 text-center">Paste a URL of an online media file from the following site to transcribe</p>
+
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full border border-gray-600 rounded-lg px-4 py-2 mb-3 focus:outline-none focus:border-blue-500 transition text-sm bg-gray-700 text-white"
+            >
+              <option value="auto">Auto-detect language</option>
+              <option value="pt">Portuguese (Português)</option>
+              <option value="en">English</option>
+              <option value="es">Spanish (Español)</option>
+              <option value="fr">French (Français)</option>
+              <option value="de">German (Deutsch)</option>
+              <option value="it">Italian (Italiano)</option>
+              <option value="ja">Japanese (日本語)</option>
+              <option value="ko">Korean (한국어)</option>
+              <option value="zh">Chinese (中文)</option>
+              <option value="ru">Russian (Русский)</option>
+            </select>
+
             <input
               type="url"
               placeholder="youtube.com"
@@ -280,7 +369,7 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-2 text-gray-300 text-base">
           <Globe className="w-5 h-5 text-green-400" />
-          <span>99+ languages supported</span>
+          <span>10 languages supported</span>
         </div>
         <div className="flex items-center gap-2 text-gray-300 text-base">
           <Lock className="w-5 h-5 text-yellow-400" />

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File as FastAPIFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, HttpUrl
 from typing import Optional
@@ -10,13 +10,14 @@ import uuid
 import tempfile
 import shutil
 import subprocess
-import openai
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 import time
 import certifi
 import ssl
-load_dotenv()
+
+# Load environment variables from parent directory
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(__file__)), '.env'))
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -24,25 +25,41 @@ logger = logging.getLogger(__name__)
 
 def check_ffmpeg():
     """Check if ffmpeg is available in the system."""
-    # Get the directory where the script is located
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    ffmpeg_path = os.path.join(script_dir, 'ffmpeg.exe')
-    ffprobe_path = os.path.join(script_dir, 'ffprobe.exe')
-    
-    if not os.path.exists(ffmpeg_path) or not os.path.exists(ffprobe_path):
-        logger.error(f"""
-ffmpeg.exe and/or ffprobe.exe not found in {script_dir}. Please ensure both files are present in the backend/app directory.
-""")
-        return False
-        
+    import platform
+
+    # Determine the correct executable name based on OS
+    is_windows = platform.system() == 'Windows'
+    ffmpeg_name = 'ffmpeg.exe' if is_windows else 'ffmpeg'
+    ffprobe_name = 'ffprobe.exe' if is_windows else 'ffprobe'
+
+    # First, check if ffmpeg is available in the system PATH
     try:
-        # Test ffmpeg using the full path
-        subprocess.run([ffmpeg_path, '-version'], capture_output=True, check=True)
-        logger.info("ffmpeg is available and working")
+        subprocess.run([ffmpeg_name, '-version'], capture_output=True, check=True, timeout=5)
+        logger.info("ffmpeg is available in system PATH")
         return True
-    except (subprocess.SubprocessError, FileNotFoundError) as e:
-        logger.error(f"Error running ffmpeg: {str(e)}")
-        return False
+    except (subprocess.SubprocessError, FileNotFoundError):
+        pass
+
+    # If not in PATH, check the script directory
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    ffmpeg_path = os.path.join(script_dir, ffmpeg_name)
+    ffprobe_path = os.path.join(script_dir, ffprobe_name)
+
+    if os.path.exists(ffmpeg_path) and os.path.exists(ffprobe_path):
+        try:
+            subprocess.run([ffmpeg_path, '-version'], capture_output=True, check=True, timeout=5)
+            logger.info(f"ffmpeg is available at {ffmpeg_path}")
+            return True
+        except (subprocess.SubprocessError, FileNotFoundError) as e:
+            logger.error(f"Error running ffmpeg: {str(e)}")
+            return False
+
+    logger.error(f"""
+ffmpeg not found in system PATH or in {script_dir}.
+On macOS/Linux, install with: brew install ffmpeg (Mac) or apt-get install ffmpeg (Linux)
+On Windows, download ffmpeg.exe and ffprobe.exe to the backend/app directory.
+""")
+    return False
 
 # Create a dedicated temp directory for audio files
 TEMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp_audio")
@@ -68,11 +85,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-client = AsyncOpenAI()
+# Initialize OpenAI client (optional - only needed for summary feature)
+try:
+    client = AsyncOpenAI()
+    logger.info("OpenAI client initialized successfully")
+except Exception as e:
+    logger.warning(f"OpenAI client initialization failed: {e}. Summary feature will not work.")
+    client = None
 
 class TranscriptionRequest(BaseModel):
     youtube_url: HttpUrl
-    language: Optional[str] = "auto"
+    language: Optional[str] = None
 
 class TranscriptionResponse(BaseModel):
     transcription_id: str
@@ -82,6 +105,7 @@ class TranscriptionResponse(BaseModel):
 
 class SummaryRequest(BaseModel):
     text: str
+    language: Optional[str] = None
 
 @app.get("/")
 async def root():
@@ -113,6 +137,9 @@ async def transcribe_video(request: TranscriptionRequest):
         def error(self, msg):
             logger.error(f"yt-dlp error: {msg}")
 
+    import platform
+    is_windows = platform.system() == 'Windows'
+
     ydl_opts = {
         'format': 'bestaudio/best',
         'outtmpl': audio_path,
@@ -124,18 +151,34 @@ async def transcribe_video(request: TranscriptionRequest):
             'preferredcodec': 'mp3',
             'preferredquality': '192',
         }],
-        'ffmpeg_location': os.path.dirname(os.path.abspath(__file__)),
-        'no_check_certificate': True,  # Add this to bypass SSL certificate issues
-        'ignoreerrors': False,  # Make sure we get errors
+        'no_check_certificate': True,
+        'ignoreerrors': False,
+        'nocheckcertificate': True,
         'http_headers': {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-us,en;q=0.5',
+            'Sec-Fetch-Mode': 'navigate',
+        },
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'web'],
+                'skip': ['dash', 'hls'],
+            }
         },
     }
 
+    # Only set ffmpeg_location on Windows (where it's in the app directory)
+    if is_windows:
+        ydl_opts['ffmpeg_location'] = os.path.dirname(os.path.abspath(__file__))
+
     try:
-        logger.info(f"Initializing yt-dlp with ffmpeg location: {ydl_opts['ffmpeg_location']}")
-        logger.info(f"Full ffmpeg path: {os.path.join(ydl_opts['ffmpeg_location'], 'ffmpeg.exe')}")
-        logger.info(f"Full ffprobe path: {os.path.join(ydl_opts['ffmpeg_location'], 'ffprobe.exe')}")
+        if 'ffmpeg_location' in ydl_opts:
+            logger.info(f"Initializing yt-dlp with ffmpeg location: {ydl_opts['ffmpeg_location']}")
+            logger.info(f"Full ffmpeg path: {os.path.join(ydl_opts['ffmpeg_location'], 'ffmpeg.exe')}")
+            logger.info(f"Full ffprobe path: {os.path.join(ydl_opts['ffmpeg_location'], 'ffprobe.exe')}")
+        else:
+            logger.info("Initializing yt-dlp with system ffmpeg from PATH")
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             logger.info("Starting download...")
@@ -190,12 +233,21 @@ async def transcribe_video(request: TranscriptionRequest):
         raise HTTPException(status_code=500, detail=f"Error downloading audio: {str(e)}")
 
     try:
-        logger.info("Loading Whisper model...")
-        model = whisper.load_model("base")
-        logger.info("Starting transcription...")
-        result = model.transcribe(audio_path)
+        logger.info("Loading Whisper model (small for better accuracy)...")
+        model = whisper.load_model("small")
+
+        # Use language from request or auto-detect
+        lang = None if request.language == "auto" else request.language
+        logger.info(f"Starting transcription (language: {lang or 'auto-detect'})...")
+
+        if lang:
+            result = model.transcribe(audio_path, language=lang)
+        else:
+            result = model.transcribe(audio_path)
+
         text = result["text"]
-        logger.info("Transcription completed successfully")
+        detected_language = result.get("language", "unknown")
+        logger.info(f"Transcription completed successfully. Detected language: {detected_language}")
     except Exception as e:
         logger.error(f"Error during transcription: {str(e)}")
         if os.path.exists(audio_path):
@@ -210,6 +262,89 @@ async def transcribe_video(request: TranscriptionRequest):
                 logger.info("Temporary audio file cleaned up")
             except Exception as e:
                 logger.warning(f"Failed to clean up temporary file: {str(e)}")
+
+    return TranscriptionResponse(
+        transcription_id=temp_id,
+        status="completed",
+        text=text
+    )
+
+@app.post("/api/transcribe-file", response_model=TranscriptionResponse)
+async def transcribe_file(
+    file: UploadFile = FastAPIFile(...),
+    language: Optional[str] = Form(None)
+):
+    """
+    Transcribe an uploaded audio or video file.
+    Language can be specified (e.g., 'pt' for Portuguese, 'en' for English) or None for auto-detection.
+    """
+    temp_id = str(uuid.uuid4())
+
+    # Determine file extension
+    file_extension = os.path.splitext(file.filename)[1] if file.filename else ".mp3"
+    audio_path = os.path.join(TEMP_DIR, f"{temp_id}{file_extension}")
+
+    logger.info(f"Starting transcription for uploaded file: {file.filename}")
+    logger.info(f"Audio will be saved to: {audio_path}")
+
+    try:
+        # Save uploaded file
+        with open(audio_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+
+        file_size = os.path.getsize(audio_path)
+        logger.info(f"File saved successfully. Size: {file_size} bytes")
+
+        if file_size == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty")
+
+        # Convert to mp3 if not already an audio format that Whisper likes
+        converted_path = os.path.join(TEMP_DIR, f"{temp_id}.mp3")
+        if file_extension.lower() not in ['.mp3', '.wav', '.m4a']:
+            logger.info(f"Converting {file_extension} to mp3...")
+            try:
+                subprocess.run(
+                    ['ffmpeg', '-i', audio_path, '-vn', '-acodec', 'libmp3lame', '-q:a', '2', converted_path],
+                    check=True,
+                    capture_output=True
+                )
+                os.remove(audio_path)
+                audio_path = converted_path
+                logger.info("Conversion completed")
+            except subprocess.CalledProcessError as e:
+                logger.error(f"FFmpeg conversion failed: {e.stderr.decode()}")
+                raise HTTPException(status_code=500, detail="Failed to convert audio file")
+
+        # Transcribe using Whisper
+        logger.info("Loading Whisper model (small for better accuracy)...")
+        model = whisper.load_model("small")
+        logger.info(f"Starting transcription (language: {language or 'auto-detect'})...")
+
+        # Transcribe with language specification
+        if language:
+            result = model.transcribe(audio_path, language=language)
+        else:
+            result = model.transcribe(audio_path)
+
+        text = result["text"]
+        detected_language = result.get("language", "unknown")
+        logger.info(f"Transcription completed successfully. Detected language: {detected_language}")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error during file transcription: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error during transcription: {str(e)}")
+    finally:
+        # Clean up temp files
+        for temp_file in [audio_path, converted_path if 'converted_path' in locals() else None]:
+            if temp_file and os.path.exists(temp_file):
+                try:
+                    os.remove(temp_file)
+                    logger.info(f"Cleaned up: {temp_file}")
+                except Exception as e:
+                    logger.warning(f"Failed to clean up {temp_file}: {str(e)}")
 
     return TranscriptionResponse(
         transcription_id=temp_id,
@@ -239,17 +374,41 @@ async def get_transcription(transcription_id: str):
 @app.post("/api/summarize")
 async def generate_summary(request: SummaryRequest):
     try:
-        if not openai.api_key and not os.getenv("OPENAI_API_KEY"):
+        if client is None:
             raise HTTPException(status_code=500, detail="OpenAI API key not configured")
+
+        if not os.getenv("OPENAI_API_KEY"):
+            raise HTTPException(status_code=500, detail="OpenAI API key not configured")
+
+        # Language-specific instruction
+        language_names = {
+            'pt': 'Portuguese',
+            'en': 'English',
+            'es': 'Spanish',
+            'fr': 'French',
+            'de': 'German',
+            'it': 'Italian',
+            'ja': 'Japanese',
+            'ko': 'Korean',
+            'zh': 'Chinese',
+            'ru': 'Russian'
+        }
+
+        language_instruction = ""
+        if request.language and request.language in language_names:
+            language_instruction = f" Respond in {language_names[request.language]}."
+
+        system_prompt = f"You are a helpful assistant that creates concise summaries. Create a summary with exactly 3 bullet points, each focusing on a key point from the text. Keep each bullet point clear and informative.{language_instruction}"
+        user_prompt = f"Please summarize this text in exactly 3 bullet points:\n\n{request.text}"
 
         response = await client.chat.completions.create(
             model="gpt-3.5-turbo",
             messages=[
-                {"role": "system", "content": "You are a helpful assistant that creates concise summaries. Create a summary with exactly 3 bullet points, each focusing on a key point from the text. Keep each bullet point clear and informative."},
-                {"role": "user", "content": f"Please summarize this text in exactly 3 bullet points:\n\n{request.text}"}
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
             ],
             temperature=0.7,
-            max_tokens=150
+            max_tokens=200
         )
 
         summary_text = response.choices[0].message.content.strip()
