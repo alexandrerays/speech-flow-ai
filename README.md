@@ -1,15 +1,18 @@
-# LyricsAI - Audio Transcription Service
+# SpeechFlowAI - Your Ultimate AI Transcription Service
 
-A modern web application that transcribes audio from YouTube videos into text using AI. Built with TypeScript (Next.js) for the frontend and Python (FastAPI) for the backend.
+A modern web application that transcribes audio from YouTube videos and local files into text using AI. Built with TypeScript (Next.js) for the frontend and Python (FastAPI) for the backend.
 
 ## Features
 
 - 🎯 YouTube video transcription
-- 🎨 Modern, responsive UI
-- 🔄 Real-time transcription status updates
+- 📁 Local audio/video file upload
+- 🤖 AI-powered summary generation (3 key bullet points)
+- 📋 Copy to clipboard functionality
 - 💾 Save transcriptions as text files
-- 🎵 Supports multiple audio formats
-- 🌐 Cross-platform compatibility
+- 🌍 Multi-language support (10+ languages with auto-detection)
+- 🎨 Modern dark theme UI
+- 🔄 Real-time transcription status updates
+- 🎵 Supports multiple audio/video formats
 - 🔒 Secure and private processing
 
 ## Tech Stack
@@ -31,7 +34,8 @@ A modern web application that transcribes audio from YouTube videos into text us
 
 - Node.js 18+ and npm
 - Python 3.11+
-- FFmpeg (included in the backend/app directory)
+- FFmpeg (included in the backend/app directory for Windows; install via brew/apt on Mac/Linux)
+- OpenAI API key (optional, required only for AI summary generation feature)
 
 ## Setup
 
@@ -52,7 +56,13 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-3. Start the backend server:
+3. (Optional) Configure OpenAI API key for summary feature:
+```bash
+# Create a .env file in the backend directory
+echo "OPENAI_API_KEY=your_api_key_here" > .env
+```
+
+4. Start the backend server:
 ```bash
 cd app
 python main.py
@@ -76,34 +86,53 @@ The frontend will be available at `http://localhost:3000`
 ## Usage
 
 1. Open `http://localhost:3000` in your browser
-2. Choose between:
-   - Uploading a local audio/video file
-   - Pasting a YouTube URL
-3. Click "Try FREE transcription"
-4. Wait for the transcription to complete
-5. View the transcription result
-6. Optionally:
-   - Save the transcription as a text file
-   - Clear the transcription to start over
+2. Select your preferred language (or use auto-detect)
+3. Choose between:
+   - **Local File**: Upload an audio/video file from your device
+   - **Online URL**: Paste a YouTube URL
+4. Click "Try FREE transcription"
+5. Wait for the transcription to complete
+6. View your results:
+   - Full transcription text
+   - AI-generated summary (3 key bullet points)
+7. Actions available:
+   - **Copy to Clipboard**: Copy the full transcription
+   - **Save as Text**: Download the transcription as a .txt file
+   - **Clear**: Start a new transcription
+
+### Supported Languages
+
+The application supports 10+ languages with auto-detection:
+- English
+- Portuguese (Português)
+- Spanish (Español)
+- French (Français)
+- German (Deutsch)
+- Italian (Italiano)
+- Japanese (日本語)
+- Korean (한국어)
+- Chinese (中文)
+- Russian (Русский)
 
 ## Project Structure
 
 ```
-lyrics-ai/
+speech-flow-ai/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py           # FastAPI application
-│   │   ├── ffmpeg.exe        # FFmpeg executable
-│   │   ├── ffprobe.exe       # FFprobe executable
-│   │   └── temp_audio/       # Temporary audio storage
+│   │   ├── main.py           # FastAPI application with all API endpoints
+│   │   ├── ffmpeg.exe        # FFmpeg executable (Windows)
+│   │   ├── ffprobe.exe       # FFprobe executable (Windows)
+│   │   └── temp_audio/       # Temporary audio storage (auto-created)
 │   ├── requirements.txt      # Python dependencies
+│   ├── .env                  # Environment variables (OpenAI API key)
 │   └── venv/                 # Python virtual environment
 ├── frontend/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── page.tsx      # Main page component
+│   │   │   ├── page.tsx      # Main page with transcription UI
 │   │   │   ├── layout.tsx    # Root layout
-│   │   │   └── globals.css   # Global styles
+│   │   │   └── globals.css   # Global styles (dark theme)
 │   │   └── ...
 │   ├── package.json
 │   └── ...
@@ -112,11 +141,29 @@ lyrics-ai/
 
 ## API Endpoints
 
-- `POST /api/transcribe`
-  - Accepts YouTube URL
-  - Returns transcription text
-- `GET /api/transcription/{id}`
+### Transcription Endpoints
+- **POST /api/transcribe**
+  - Accepts: YouTube URL, optional language parameter
+  - Returns: Transcription text and ID
+  - Used for: Transcribing YouTube videos
+
+- **POST /api/transcribe-file**
+  - Accepts: Audio/video file upload, optional language parameter
+  - Returns: Transcription text and ID
+  - Used for: Transcribing local files
+  - Supports: Multiple audio/video formats (mp3, wav, m4a, mp4, etc.)
+
+### Summary Endpoint
+- **POST /api/summarize**
+  - Accepts: Transcription text, optional language parameter
+  - Returns: 3 key bullet points summarizing the content
+  - Requires: OpenAI API key configured
+  - Uses: GPT-3.5-turbo for intelligent summarization
+
+### Status Endpoint
+- **GET /api/transcription/{id}**
   - Get transcription status and result
+  - Returns: Status and transcription text if available
 
 ## Notes
 
