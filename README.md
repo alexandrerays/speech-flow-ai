@@ -2,6 +2,8 @@
 
 A modern web application that transcribes audio from YouTube videos and local files into text using AI. Built with TypeScript (Next.js) for the frontend and Python (FastAPI) for the backend.
 
+![](assets/demo.png)
+
 ## Features
 
 - 🎯 YouTube video transcription
