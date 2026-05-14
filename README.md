@@ -2,8 +2,15 @@
 
 A modern web application that transcribes audio from YouTube videos and local files into text using AI. Built with TypeScript (Next.js) for the frontend and Python (FastAPI) for the backend.
 
-![](assets/demo.png)
+<div>
+    <a href="https://www.loom.com/share/4ae900a61f2b4889bef7e8c0cbf72b53">
+    </a>
+    <a href="https://www.loom.com/share/4ae900a61f2b4889bef7e8c0cbf72b53">
+      <img style="max-width:300px;" src="https://cdn.loom.com/sessions/thumbnails/4ae900a61f2b4889bef7e8c0cbf72b53-3b14880e35aaa93a-full-play.gif#t=0.1">
+    </a>
+  </div>
 
+  
 ## Features
 
 - 🎯 YouTube video transcription
