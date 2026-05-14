@@ -162,8 +162,7 @@ async def transcribe_video(request: TranscriptionRequest):
         },
         'extractor_args': {
             'youtube': {
-                'player_client': ['android', 'web'],
-                'skip': ['dash', 'hls'],
+                'player_client': ['web', 'default'],
             }
         },
     }
@@ -429,4 +428,4 @@ async def generate_summary(request: SummaryRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000) 
+    uvicorn.run(app, host="0.0.0.0", port=8001) 

@@ -25,7 +25,7 @@ export default function Home() {
   const generateSummary = async (text: string, lang?: string) => {
     setIsGeneratingSummary(true);
     try {
-      const response = await fetch('http://localhost:8000/api/summarize', {
+      const response = await fetch('http://localhost:8001/api/summarize', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -68,12 +68,17 @@ export default function Home() {
         formData.append('language', language);
       }
 
-      const response = await fetch('http://localhost:8000/api/transcribe-file', {
+      const response = await fetch('http://localhost:8001/api/transcribe-file', {
         method: 'POST',
         body: formData,
       });
 
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Failed to transcribe file');
+      }
+
       setTranscription({
         id: '',
         status: 'completed',
@@ -87,7 +92,7 @@ export default function Home() {
       setTranscription({
         id: '',
         status: 'error',
-        error: 'Failed to transcribe file',
+        error: error instanceof Error ? error.message : 'Failed to transcribe file',
       });
       setIsLoading(false);
     }
@@ -100,7 +105,7 @@ export default function Home() {
     setSummary([]);
 
     try {
-      const response = await fetch('http://localhost:8000/api/transcribe', {
+      const response = await fetch('http://localhost:8001/api/transcribe', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -112,6 +117,11 @@ export default function Home() {
       });
 
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Failed to transcribe video');
+      }
+
       setTranscription({
         id: '',
         status: 'completed',
@@ -125,7 +135,7 @@ export default function Home() {
       setTranscription({
         id: '',
         status: 'error',
-        error: 'Failed to start transcription',
+        error: error instanceof Error ? error.message : 'Failed to start transcription',
       });
       setIsLoading(false);
     }
