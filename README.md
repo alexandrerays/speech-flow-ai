@@ -78,6 +78,12 @@ python main.py
 ```
 The backend will be available at `http://localhost:8001`
 
+5. (Optional) Run the backend tests from the `backend` directory:
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
 ### Frontend Setup
 
 1. Install dependencies:
@@ -133,7 +139,9 @@ speech-flow-ai/
 │   │   ├── ffmpeg.exe        # FFmpeg executable (Windows, optional, not in the repo)
 │   │   ├── ffprobe.exe       # FFprobe executable (Windows, optional, not in the repo)
 │   │   └── temp_audio/       # Temporary audio storage (auto-created)
+│   ├── tests/                # Backend tests (pytest)
 │   ├── requirements.txt      # Python dependencies
+│   ├── requirements-dev.txt  # Test dependencies
 │   ├── .env                  # Environment variables (OpenAI API key)
 │   └── venv/                 # Python virtual environment
 ├── frontend/
