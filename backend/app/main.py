@@ -420,11 +420,12 @@ async def generate_summary(request: SummaryRequest):
 
         return {"summary": bullet_points}
 
-    except Exception as e:
-        import traceback
-        tb = traceback.format_exc()
-        logging.error(f"Error generating summary: {str(e)}\n{tb}")
-        raise HTTPException(status_code=500, detail=f"Failed to generate summary: {str(e)}\n{tb}")
+    except HTTPException:
+        raise
+    except Exception:
+        # Full details stay in the server log; the client gets a generic message.
+        logger.exception("Error generating summary")
+        raise HTTPException(status_code=500, detail="Failed to generate summary")
 
 if __name__ == "__main__":
     import uvicorn
