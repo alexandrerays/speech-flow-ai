@@ -43,7 +43,7 @@ A modern web application that transcribes audio from YouTube videos and local fi
 
 - Node.js 18+ and npm
 - Python 3.11+
-- FFmpeg (included in the backend/app directory for Windows; install via brew/apt on Mac/Linux)
+- FFmpeg on your PATH (install via brew on macOS or apt on Linux). On Windows, add it to your PATH or place `ffmpeg.exe` and `ffprobe.exe` in `backend/app`; they are not included in this repository
 - OpenAI API key (optional, required only for AI summary generation feature)
 
 ## Setup
@@ -76,7 +76,7 @@ echo "OPENAI_API_KEY=your_api_key_here" > .env
 cd app
 python main.py
 ```
-The backend will be available at `http://localhost:8000`
+The backend will be available at `http://localhost:8001`
 
 ### Frontend Setup
 
@@ -130,8 +130,8 @@ speech-flow-ai/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI application with all API endpoints
-│   │   ├── ffmpeg.exe        # FFmpeg executable (Windows)
-│   │   ├── ffprobe.exe       # FFprobe executable (Windows)
+│   │   ├── ffmpeg.exe        # FFmpeg executable (Windows, optional, not in the repo)
+│   │   ├── ffprobe.exe       # FFprobe executable (Windows, optional, not in the repo)
 │   │   └── temp_audio/       # Temporary audio storage (auto-created)
 │   ├── requirements.txt      # Python dependencies
 │   ├── .env                  # Environment variables (OpenAI API key)
@@ -176,7 +176,7 @@ speech-flow-ai/
 
 ## Notes
 
-- The application uses FFmpeg for audio processing, which is included in the backend/app directory
+- The application uses FFmpeg for audio processing. The backend looks for it on your PATH first, then in `backend/app` (see Prerequisites)
 - Transcriptions are processed locally using Whisper AI
 - Temporary audio files are automatically cleaned up after processing
 - The application supports multiple languages (auto-detected by Whisper)
