@@ -66,6 +66,24 @@ TEMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "temp_audio"
 os.makedirs(TEMP_DIR, exist_ok=True)
 logger.info(f"Using temporary directory: {TEMP_DIR}")
 
+# Files older than this are leftovers from requests that crashed before their own cleanup.
+STALE_TEMP_FILE_SECONDS = 24 * 60 * 60
+
+def cleanup_stale_temp_files(max_age_seconds=STALE_TEMP_FILE_SECONDS):
+    """Remove leftover files in TEMP_DIR older than max_age_seconds.
+
+    Files that belong to requests still in progress are newer than the cutoff, so they are kept.
+    """
+    cutoff = time.time() - max_age_seconds
+    for name in os.listdir(TEMP_DIR):
+        path = os.path.join(TEMP_DIR, name)
+        try:
+            if os.path.isfile(path) and os.path.getmtime(path) < cutoff:
+                os.remove(path)
+                logger.info(f"Cleaned up stale temp file: {name}")
+        except OSError as e:
+            logger.warning(f"Failed to clean up stale temp file {name}: {str(e)}")
+
 # Check for ffmpeg at startup
 if not check_ffmpeg():
     logger.warning("The application will not work correctly without ffmpeg!")
@@ -120,13 +138,8 @@ async def transcribe_video(request: TranscriptionRequest):
     logger.info(f"Audio will be saved to: {audio_path}")
     logger.info(f"Temp audio path (with double extension): {temp_audio_path}")
     
-    # Clean up any existing temp files
-    for file in os.listdir(TEMP_DIR):
-        try:
-            os.remove(os.path.join(TEMP_DIR, file))
-            logger.info(f"Cleaned up old temp file: {file}")
-        except Exception as e:
-            logger.warning(f"Failed to clean up old temp file {file}: {str(e)}")
+    # Only remove stale leftovers: other requests may be using files in TEMP_DIR right now.
+    cleanup_stale_temp_files()
 
     # Custom logger for yt-dlp
     class YTDLLogger:
